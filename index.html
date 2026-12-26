@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🎯 DartsAtHome — Chargement...</title>
+  <style>
+    body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; background:#0E1C15; color:#FBBF24; font-family:system-ui,sans-serif; font-weight:800; }
+  </style>
+</head>
+<body>
+  <div>🎯 Ouverture de Darts Pub Club...</div>
+  <script>
+    (async function() {
+      const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '');
+      const target = isMobile ? 'app/Jouer_Direct_Mobile.html' : 'app/Jouer_Direct_Sans_Telephone.html';
+      try {
+        const res = await fetch(target, { method: 'HEAD' });
+        window.location.replace(res.ok ? target : 'Darts_Pub_Club/' + target);
+      } catch (e) {
+        window.location.replace(target);
+      }
+    })();
+  </script>
+</body>
+</html>
