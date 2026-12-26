@@ -1,0 +1,20 @@
+====================================================================
+   🎯 DARTS PUB CLUB (v19) — DÉMARRAGE ULTRA-RAPIDE (WINDOWS & MAC)
+====================================================================
+
+AUCUNE INSTALLATION REQUISE (ni Node.js, ni Python à installer !).
+Pense juste à bien DÉCOMPRESSER ("Extraire tout") ce dossier .ZIP.
+
+1) POUR JOUER AVEC GRAND ÉCRAN + TÉLÉPHONES EN WI-FI (QR CODE) :
+   • Sur PC WINDOWS : Double-clique sur « Lancer_Darts_WINDOWS.bat »
+   • Sur MAC        : Fais Clic droit > Ouvrir sur « Lancer_Darts_MAC.command »
+                      (Si macOS affiche un avertissement la 1re fois :
+                       Réglages Système > Confidentialité et sécurité > Ouvrir quand même)
+
+   -> Le jeu s'ouvre tout seul ! Clique en haut à droite sur
+      « 📱 Relier iPhone (QR) » et scanne le QR Code avec vos téléphones
+      connectés au même Wi-Fi.
+
+2) POUR JOUER SANS TÉLÉPHONE (100 % DANS LE NAVIGATEUR, PC OU MAC) :
+   • Double-clique simplement sur « Jouer_Direct_PC_ou_Mac.html » !
+====================================================================

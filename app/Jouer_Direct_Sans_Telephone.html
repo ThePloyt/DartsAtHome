@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Darts Club" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎯</text></svg>" type="image/svg+xml" />
-  <title>🎯 DARTS PUB CLUB v16 — Édition Universelle Windows, Mac & iPhone</title>
+  <title>🎯 DARTS PUB CLUB v19 — Édition Universelle Windows, Mac & iPhone</title>
   <style>
     :root {
       --bg-deep: #0E1C15;
@@ -2743,16 +2743,56 @@
     43:['3','D20'], 42:['10','D16'], 41:['9','D16']
   };
 
+  function getSingleOutChipForValue(val) {
+    if (val === 50) return 'BULL';
+    if (val === 25) return '25';
+    if (val >= 1 && val <= 20) return `${val}`;
+    if (val <= 40 && val % 2 === 0) return `D${val / 2}`;
+    if (val <= 60 && val % 3 === 0) return `T${val / 3}`;
+    return null;
+  }
+
   function getCheckoutSuggestion(rem, doubleOut, dartsLeft) {
     if (rem <= 0 || dartsLeft <= 0) return null;
+
     if (!doubleOut) {
-      if (rem <= 20) return [`${rem}`];
-      if (rem === 25) return ['25'];
-      if (rem === 50) return ['BULL'];
-      if (rem <= 60 && rem % 3 === 0) return [`T${rem/3}`];
-      if (rem <= 40 && rem % 2 === 0) return [`D${rem/2}`];
-      if (rem <= 80 && dartsLeft >= 2) return ['T20', `${rem - 60}`];
+      const singleDirect = getSingleOutChipForValue(rem);
+      if (singleDirect) return [singleDirect];
+
+      const candidates = [];
+      for (let n = 20; n >= 1; n--) {
+        candidates.push({ chip: `T${n}`, val: n * 3 });
+        candidates.push({ chip: `D${n}`, val: n * 2 });
+        candidates.push({ chip: `${n}`, val: n });
+      }
+      candidates.push({ chip: 'BULL', val: 50 });
+      candidates.push({ chip: '25', val: 25 });
+
+      if (dartsLeft >= 2) {
+        for (const a of candidates) {
+          const rest = rem - a.val;
+          if (rest <= 0) continue;
+          const bChip = getSingleOutChipForValue(rest);
+          if (bChip) return [a.chip, bChip];
+        }
+      }
+
+      if (dartsLeft >= 3) {
+        for (const a of candidates) {
+          for (const b of candidates) {
+            const rest = rem - a.val - b.val;
+            if (rest <= 0) continue;
+            const cChip = getSingleOutChipForValue(rest);
+            if (cChip) return [a.chip, b.chip, cChip];
+          }
+        }
+      }
+
+      // Pas de sortie réelle trouvée en dartsLeft flèches -> ne pas afficher de faux objectif de sortie
+      return null;
     }
+
+    // Double Out strict : dernière flèche obligatoirement en Double (D1..D20) ou BULL (50)
     if (rem === 50) return ['BULL'];
     if (rem <= 40 && rem % 2 === 0) return [`D${rem / 2}`];
     if (CHECKOUTS[rem] && CHECKOUTS[rem].length <= dartsLeft) return CHECKOUTS[rem];
@@ -3562,7 +3602,8 @@
     soloDrill: 'checkout',
     soloPlayerIdx: 0,
     soloState: null,
-    matchStats: {}
+    matchStats: {},
+    roundCounter: 1
   };
 
   function isPCSpectacleMode() {
@@ -3639,6 +3680,7 @@
     gameState.winnerPlayerId = null;
     gameState.winnerTeamMemberIds = [];
     gameState.matchStats = createFreshMatchStats();
+    gameState.roundCounter = 1;
 
     const pList = gameState.players;
 
@@ -3738,6 +3780,7 @@
     gameState.winnerPlayerId = null;
     gameState.winnerTeamMemberIds = [];
     gameState.matchStats = createFreshMatchStats();
+    gameState.roundCounter = 1;
 
     if (drillKey === 'bobs27') {
       gameState.soloState = { score: 27, targetIdx: 0, targets: [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,25], hitsInRound: 0 };
@@ -3784,7 +3827,8 @@
       winnerName: gameState.winnerName,
       winnerPlayerId: gameState.winnerPlayerId,
       winnerTeamMemberIds: gameState.winnerTeamMemberIds,
-      matchStats: gameState.matchStats
+      matchStats: gameState.matchStats,
+      roundCounter: gameState.roundCounter
     });
     gameState.history.push(snap);
     if (gameState.history.length > 30) gameState.history.shift();
@@ -4448,6 +4492,18 @@
 
       const foundIdx = gameState.players.findIndex(p => p.id === nextShooterId);
       nextIdx = foundIdx >= 0 ? foundIdx : 0;
+    }
+
+    if (gameState.mode === 'killer') {
+      const order = (gameState.killerTeamOrder && gameState.killerTeamOrder.length > 0)
+        ? gameState.killerTeamOrder
+        : gameState.players.map(p => p.id);
+      const firstAliveId = order.find(id => gameState.killerData[id] && gameState.killerData[id].alive);
+      if (firstAliveId && gameState.currentKillerTeamId === firstAliveId && nextMemberPos === 0) {
+        gameState.roundCounter = (gameState.roundCounter || 1) + 1;
+      }
+    } else if (nextIdx === 0) {
+      gameState.roundCounter = (gameState.roundCounter || 1) + 1;
     }
 
     gameState.currentPlayerIdx = nextIdx;
@@ -6287,7 +6343,7 @@
           <div class="m-gameover-scroll">
             ${renderVictoryCrownedPortraitHTML(true)}
             <h2 style="margin:8px 0 4px 0;color:#FBBF24;font-size:1.7rem">${gameState.winnerName}</h2>
-            <div style="color:#94A3B8;font-size:0.84rem;font-weight:700;margin-bottom:10px">${gameState.tab === 'solo' ? 'Exercice Solo terminé !' : 'Victoire au Darts Pub Club !'}</div>
+            <div style="color:#94A3B8;font-size:0.84rem;font-weight:700;margin-bottom:10px">${gameState.tab === 'solo' ? 'Exercice Solo terminé !' : 'Victoire au Darts Pub Club !'} • Tour ${gameState.roundCounter || 1}</div>
 
             ${renderGameOverStatsPodiumHTML(true)}
 
@@ -6463,6 +6519,7 @@
             <button class="m-icon-btn ${isBoardView ? 'active-gold' : ''}" onclick="window.toggleMobileGameView()">
               ${boardBtnLabel}
             </button>
+            <span class="m-pill" style="background:rgba(251,191,36,0.14);color:#FDE047;border-color:rgba(251,191,36,0.45)">Tour ${gameState.roundCounter || 1}</span>
             <button class="m-icon-btn" onclick="window.openMobileMenu()">⚙️ Menu</button>
           </div>
         </div>
@@ -7151,8 +7208,8 @@
       } else {
         objectiveCardHTML = `
           <div class="tv-obj-box">
-            <div class="tv-obj-label">🎯 OBJECTIF SCORING</div>
-            <div class="tv-obj-headline">DESCENDRE LE SCORE${gameState.doubleOut ? ' (SORTIE DOUBLE)' : ''}</div>
+            <div class="tv-obj-label">🎯 EN JEU — ${gameState.mode}</div>
+            <div class="tv-obj-headline">PAS DE SORTIE EN ${3 - gameState.currentTurnDarts.length} FLÈCHE${(3 - gameState.currentTurnDarts.length) > 1 ? 'S' : ''}</div>
             <div class="tv-obj-foot">${gameState.doubleOut ? '👑 Finir exactement à 0 sur un Double ou Bullseye.' : '👍 Finir exactement à 0 sur n\'importe quelle case.'}</div>
           </div>
         `;
@@ -7633,7 +7690,7 @@
           <div class="brand-logo">🎯</div>
           <div class="brand-text">
             <h1 class="title-cartoon">DARTS PUB CLUB</h1>
-            <span>${tvActive ? '📺 MODE GRAND ÉCRAN SPECTACLE (Piloté par iPhone)' : '🖥️ Écran PC • Prêt à relier l\'iPhone sur Freebox'}</span>
+            <span>${(gameState.screen === 'playing' || gameState.screen === 'gameover') ? `Tour ${gameState.roundCounter || 1} • ` : ''}${tvActive ? '📺 MODE GRAND ÉCRAN SPECTACLE (Piloté par iPhone)' : "🖥️ Écran PC • Prêt à relier l'iPhone sur Freebox"}</span>
           </div>
         </div>
 
@@ -7668,7 +7725,7 @@
         <div class="panel panel-wood" style="text-align:center;padding:30px 24px">
           ${renderVictoryCrownedPortraitHTML(false)}
           <h1 class="title-cartoon" style="font-size:2.65rem;color:var(--gold-bright);margin:10px 0 4px 0">${gameState.winnerName} !</h1>
-          <p style="color:#E2E8F0;font-size:1.05rem;margin:0 0 8px 0">Fin de manche au Darts Pub Club !</p>
+          <p style="color:#E2E8F0;font-size:1.05rem;margin:0 0 8px 0">Fin de manche au tour <strong>${gameState.roundCounter || 1}</strong> au Darts Pub Club !</p>
 
           ${renderGameOverStatsPodiumHTML(false)}
 
