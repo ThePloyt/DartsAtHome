@@ -1,0 +1,17 @@
+{
+  "name": "Darts Pub Club",
+  "short_name": "DartsClub",
+  "description": "Telecommande iPhone & Grand Ecran PC Flechettes",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0B1114",
+  "theme_color": "#F59E0B",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

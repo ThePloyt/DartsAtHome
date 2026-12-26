@@ -1,0 +1,9 @@
+{
+  "name": "darts-pub-club-local",
+  "version": "16.0.0",
+  "description": "Darts Pub Club v16 - Edition Universelle Zero-Install Windows, Mac & iPhone",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}
