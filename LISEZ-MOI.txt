@@ -1,5 +1,5 @@
 ====================================================================
-   🎯 DARTS PUB CLUB (v19) — DÉMARRAGE ULTRA-RAPIDE (WINDOWS & MAC)
+   🎯 DARTS PUB CLUB (v22) — DÉMARRAGE ULTRA-RAPIDE (WINDOWS & MAC)
 ====================================================================
 
 AUCUNE INSTALLATION REQUISE (ni Node.js, ni Python à installer !).

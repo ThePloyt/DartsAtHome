@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="Darts Club" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" href="/icon.svg" type="image/svg+xml" />
-  <title>🎯 DARTS PUB CLUB v19 — Édition Universelle Windows, Mac & iPhone</title>
+  <title>🎯 DARTS PUB CLUB v22 — Édition Universelle Windows, Mac & iPhone</title>
   <style>
     :root {
       --bg-deep: #0E1C15;
@@ -3150,9 +3150,10 @@
     }
 
     const themeCls = theme === 'mk' ? 'mk-finish' : (theme === 'crimson' ? 'crimson' : (theme === 'emerald' ? 'emerald' : ''));
-    const duration = (opts && opts.crown) ? 2800 : (theme === 'mk' ? 2550 : 2150);
+    const isBustBanner = (title && title.includes('BUST'));
+    const duration = (opts && opts.crown) ? 2800 : (theme === 'mk' ? 2550 : (isBustBanner ? 3800 : 2150));
     holder.innerHTML = `
-      <div class="mega-banner-overlay" style="animation-duration:${(duration/1000).toFixed(2)}s">
+      <div class="mega-banner-overlay" style="animation-duration:${(duration/1000).toFixed(2)}s;animation-timing-function:${isBustBanner ? 'cubic-bezier(0.16, 1, 0.3, 1)' : 'ease-out'}">
         <div class="mega-banner-card ${themeCls}">
           ${portraitsHTML}
           <div class="mega-banner-title">${title}</div>
@@ -3508,7 +3509,9 @@
     const clean = cleanSpeechText(text);
     if (!clean) return;
     try {
-      window.speechSynthesis.cancel();
+      if (window.speechSynthesis.speaking && !clean.startsWith('A ') && !clean.startsWith('À ')) {
+        window.speechSynthesis.cancel();
+      }
       const u = new SpeechSynthesisUtterance(clean);
       u.lang = 'fr-FR';
       u.rate = 1.05;
@@ -3665,6 +3668,17 @@
     return gameState.matchStats[playerId];
   }
 
+  function shufflePlayersOrder(list) {
+    const arr = list.slice();
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = arr[i];
+      arr[i] = arr[j];
+      arr[j] = tmp;
+    }
+    return arr;
+  }
+
   function startNewGame() {
     localUI.mobileGameView = 'pad';
     if (turnAdvanceTimer) { clearTimeout(turnAdvanceTimer); turnAdvanceTimer = null; }
@@ -3683,6 +3697,9 @@
     gameState.matchStats = createFreshMatchStats();
     gameState.roundCounter = 1;
 
+    if (gameState.players.length > 1) {
+      gameState.players = shufflePlayersOrder(gameState.players);
+    }
     const pList = gameState.players;
 
     if (gameState.mode === '301' || gameState.mode === '501') {
@@ -3761,6 +3778,9 @@
 
     saveTurnSnapshot();
     syncStateToServer();
+    if (pList.length > 1) {
+      showToast('🎲 Ordre aléatoire : ' + pList.map(p => p.name).join(' → '));
+    }
     render();
     triggerNextPlayerBanner(pList[0]);
   }
@@ -3925,6 +3945,7 @@
     if (turnAdvanceTimer) return;
 
     clearTurnBanner();
+    try {
     majorBannerShownThisDart = false;
 
     if (num === 25 && mult === 3) mult = 2;
@@ -4443,8 +4464,8 @@
           announceEvent(`💪 Superbe volée : ${turnSum} pts !`, `${turnSum} points !`);
         }
       }
-      // Si une grosse animation (Recrutement, Sursis, Élimination, Bust, 180...) vient de s'afficher, on lui laisse le temps d'être vue avant d'annoncer en géant le prochain tireur !
-      const delayMs = majorBannerShownThisDart ? 2050 : 680;
+      // Si une grosse animation (Recrutement, Sursis, Élimination, Bust, 180...) vient de s'afficher, on lui laisse le temps d'être vue (et au TTS de finir) avant d'annoncer le prochain tireur !
+      const delayMs = turnEndedEarly ? 3600 : (majorBannerShownThisDart ? 2050 : 680);
       turnAdvanceTimer = setTimeout(() => {
         turnAdvanceTimer = null;
         if (gameState.screen === 'playing') advanceToNextPlayer(true);
@@ -4453,6 +4474,14 @@
 
     syncStateToServer();
     render();
+    } catch (err) {
+      console.error('Erreur handleThrow:', err);
+      if (turnAdvanceTimer) { clearTimeout(turnAdvanceTimer); turnAdvanceTimer = null; }
+      gameState.currentTurnDarts = [];
+      gameState.finishHimBonus = false;
+      gameState.finishHimVictimId = null;
+      render();
+    }
   }
 
   function advanceToNextPlayer(showAnnouncement = true) {
@@ -4460,6 +4489,7 @@
     const total = gameState.players.length;
     let nextIdx = (gameState.currentPlayerIdx + 1) % total;
 
+    let nextMemberPos = 0;
     if (gameState.mode === 'killer') {
       // Rotation par ÉQUIPE vivante :
       // Ex à 3 joueurs : J1 élimine J2 -> l'ancienne place solo de J2 est skippée -> J3 joue son tour ->
@@ -4485,7 +4515,7 @@
       const teamKd = gameState.killerData[nextTeamId];
       const members = (teamKd && teamKd.members && teamKd.members.length > 0) ? teamKd.members : [nextTeamId];
       const lastShooter = teamKd ? teamKd.lastShooterId : null;
-      const nextMemberPos = (lastShooter && members.includes(lastShooter))
+      nextMemberPos = (lastShooter && members.includes(lastShooter))
         ? (members.indexOf(lastShooter) + 1) % members.length
         : 0;
       const nextShooterId = members[nextMemberPos];
@@ -4493,12 +4523,7 @@
 
       const foundIdx = gameState.players.findIndex(p => p.id === nextShooterId);
       nextIdx = foundIdx >= 0 ? foundIdx : 0;
-    }
 
-    if (gameState.mode === 'killer') {
-      const order = (gameState.killerTeamOrder && gameState.killerTeamOrder.length > 0)
-        ? gameState.killerTeamOrder
-        : gameState.players.map(p => p.id);
       const firstAliveId = order.find(id => gameState.killerData[id] && gameState.killerData[id].alive);
       if (firstAliveId && gameState.currentKillerTeamId === firstAliveId && nextMemberPos === 0) {
         gameState.roundCounter = (gameState.roundCounter || 1) + 1;
